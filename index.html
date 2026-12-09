@@ -83,19 +83,18 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="firebase-config.js"></script>
 </head>
-<body class="bg-zinc-950 text-zinc-100 h-screen w-screen overflow-hidden flex items-center justify-center">
-  <!-- Phone-First Shell (Full-bleed on mobile, sleek phone frame on desktop) -->
-  <div class="relative w-full h-full sm:max-w-[430px] sm:h-[94vh] sm:max-h-[880px] bg-zinc-950 sm:rounded-[32px] sm:border sm:border-zinc-800 sm:shadow-2xl flex flex-col overflow-hidden">
+<body class="bg-zinc-950 text-zinc-100 h-screen w-screen overflow-hidden flex">
+  <!-- Responsive App Shell (Mobile full-bleed + Desktop sidebar & stage) -->
+  <div class="relative w-full h-full bg-zinc-950 flex flex-col md:flex-row overflow-hidden">
 
     <!-- Full-Screen Google Sign-In Gate -->
     <div id="authGate" class="absolute inset-0 z-50 bg-zinc-950 flex flex-col items-center justify-center p-6 text-center">
       <div class="w-full max-w-xs space-y-6">
-        <div class="mx-auto w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shadow-lg shadow-emerald-950/50">
-          <span class="w-3.5 h-3.5 rounded-full bg-emerald-400"></span>
-        </div>
+        <img src="icon-192.png" alt="Print Tok" class="mx-auto w-16 h-16 rounded-2xl border border-emerald-500/30 shadow-lg shadow-emerald-950/50" />
         <div class="space-y-2">
           <h1 class="text-2xl font-bold tracking-tight text-white">Print Tok</h1>
           <p class="text-xs text-zinc-400 leading-relaxed">Sign in with Google to access your 3D print feed, queue, and AnkerMake M5 preferences.</p>
@@ -121,21 +120,68 @@
       </div>
     </div>
 
-    <!-- Top Floating Header -->
-    <header class="shrink-0 h-12 px-4 flex items-center justify-between bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 z-20">
+    <!-- Desktop Left Sidebar -->
+    <aside class="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:justify-between bg-zinc-950 border-r border-zinc-800/80 p-4 z-20">
+      <div class="space-y-6">
+        <div class="space-y-3">
+          <div class="flex items-center gap-2.5 px-1">
+            <img src="icon-192.png" alt="Print Tok" class="w-7 h-7 rounded-lg border border-zinc-800" />
+            <span class="text-lg font-bold tracking-tight text-white">Print Tok</span>
+          </div>
+          <button id="openPrintersBtnDesktop" type="button" class="w-full flex items-center justify-between text-xs font-medium px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 cursor-pointer transition-colors" title="Switch or add printer profile">
+            <span id="activePrinterBadgeDesktop" class="truncate">AnkerMake M5</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+          </button>
+        </div>
+
+        <nav class="space-y-1.5" aria-label="Desktop navigation">
+          <button type="button" data-tab="feed" class="nav-tab-desktop w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-zinc-900 text-white cursor-pointer">
+            <i data-lucide="play-square" class="w-4 h-4 text-emerald-400"></i>
+            <span>Feed</span>
+          </button>
+          <button type="button" data-tab="search" class="nav-tab-desktop w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900/60 cursor-pointer">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            <span>Search</span>
+          </button>
+          <button type="button" data-tab="queue" class="nav-tab-desktop w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900/60 cursor-pointer">
+            <span class="flex items-center gap-3">
+              <i data-lucide="bookmark" class="w-4 h-4"></i>
+              <span>Queue</span>
+            </span>
+            <span id="queueBadgeDesktop" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-500 text-[11px] font-bold text-white flex items-center justify-center">0</span>
+          </button>
+          <button type="button" data-tab="interests" class="nav-tab-desktop w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900/60 cursor-pointer">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Interests</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="space-y-2 border-t border-zinc-800/80 pt-3">
+        <div id="desktopUserPill" class="px-2 py-1 text-[11px] text-zinc-400 truncate">Sync ready</div>
+        <button id="openSettingsSidebarBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 cursor-pointer">
+          <i data-lucide="settings" class="w-3.5 h-3.5 text-zinc-400"></i>
+          <span>Settings &amp; Sync</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
+
+    <!-- Mobile Top Header -->
+    <header class="md:hidden shrink-0 h-12 px-4 flex items-center justify-between bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 z-20">
       <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <img src="icon-192.png" alt="Print Tok" class="w-6 h-6 rounded-md border border-zinc-800" />
         <span class="text-sm font-bold tracking-tight text-white">Print Tok</span>
         <button id="openPrintersBtn" type="button" class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/80 cursor-pointer transition-colors" title="Switch or add printer profile">
           <span id="activePrinterBadge">AnkerMake M5</span>
           <i data-lucide="chevron-down" class="w-3 h-3 text-zinc-400"></i>
         </button>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="openFirebaseBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 cursor-pointer">
-          <i data-lucide="database" class="w-3 h-3 text-amber-400"></i>
-          Firebase / PWA
-        </button>
+      <div class="text-[11px] font-medium text-emerald-400/90 flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        For You
       </div>
     </header>
 
@@ -146,9 +192,17 @@
       <section id="viewFeed" class="absolute inset-0 snap-feed overflow-y-scroll">
         <!-- Feed cards injected here -->
       </section>
+      <div class="hidden md:flex flex-col gap-2 absolute right-6 top-1/2 -translate-y-1/2 z-20">
+        <button id="feedPrevBtn" type="button" class="w-10 h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 flex items-center justify-center shadow-lg cursor-pointer" title="Previous print (Up Arrow)">
+          <i data-lucide="chevron-up" class="w-5 h-5"></i>
+        </button>
+        <button id="feedNextBtn" type="button" class="w-10 h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 flex items-center justify-center shadow-lg cursor-pointer" title="Next print (Down Arrow)">
+          <i data-lucide="chevron-down" class="w-5 h-5"></i>
+        </button>
+      </div>
 
       <!-- TAB 2: SEARCH -->
-      <section id="viewSearch" class="hidden absolute inset-0 overflow-y-auto px-4 py-4 space-y-4 bg-zinc-950">
+      <section id="viewSearch" class="hidden absolute inset-0 overflow-y-auto px-4 md:px-8 py-4 md:py-6 space-y-4 bg-zinc-950"><div class="max-w-4xl mx-auto space-y-4">
         <div>
           <h2 class="text-lg font-bold text-white">Search Prints</h2>
           <p class="text-xs text-zinc-400">Likes or Queues here boost both the model and your search terms</p>
@@ -177,11 +231,11 @@
           <button type="button" data-chip="flowers" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 cursor-pointer">flowers</button>
         </div>
 
-        <div id="searchResultsList" class="space-y-3 pb-6"></div>
+        <div id="searchResultsList" class="grid grid-cols-1 md:grid-cols-2 gap-3 pb-6"></div></div>
       </section>
 
       <!-- TAB 3: PRINT QUEUE -->
-      <section id="viewQueue" class="hidden absolute inset-0 overflow-y-auto px-4 py-4 space-y-4 bg-zinc-950">
+      <section id="viewQueue" class="hidden absolute inset-0 overflow-y-auto px-4 md:px-8 py-4 md:py-6 space-y-4 bg-zinc-950"><div class="max-w-4xl mx-auto space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-bold text-white">Print Queue</h2>
@@ -205,11 +259,11 @@
           </button>
         </div>
 
-        <div id="queueList" class="space-y-3 pb-6"></div>
+        <div id="queueList" class="grid grid-cols-1 md:grid-cols-2 gap-3 pb-6"></div></div>
       </section>
 
       <!-- TAB 4: INTERESTS & PREFERENCE WEIGHTS -->
-      <section id="viewInterests" class="hidden absolute inset-0 overflow-y-auto px-4 py-4 space-y-5 bg-zinc-950">
+      <section id="viewInterests" class="hidden absolute inset-0 overflow-y-auto px-4 md:px-8 py-4 md:py-6 space-y-5 bg-zinc-950"><div class="max-w-4xl mx-auto space-y-5">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-bold text-white">Learned Interests</h2>
@@ -223,6 +277,10 @@
             <button id="exportStateBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i>
               Copy Profile
+            </button>
+            <button id="openFirebaseBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 cursor-pointer" title="Firebase Sync & PWA Settings">
+              <i data-lucide="settings" class="w-3.5 h-3.5 text-amber-400"></i>
+              Settings
             </button>
           </div>
         </div>
@@ -262,8 +320,8 @@
         <!-- Material Affinity -->
         <div class="pb-6">
           <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2.5">Filament Affinity</h3>
-          <div id="materialWeightsList" class="grid grid-cols-2 gap-2.5"></div>
-        </div>
+          <div id="materialWeightsList" class="grid grid-cols-2 md:grid-cols-4 gap-2.5"></div>
+        </div></div>
       </section>
       <!-- SUB-PAGE: TUNE SLIDERS & STEER CHAT -->
       <section id="viewTune" class="hidden absolute inset-0 overflow-y-auto px-4 py-4 space-y-5 bg-zinc-950 z-10">
@@ -312,8 +370,8 @@
       </section>
     </div>
 
-    <!-- Bottom Tab Bar -->
-    <nav class="shrink-0 h-14 bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800/80 grid grid-cols-4 z-20" aria-label="Primary navigation">
+    <!-- Bottom Tab Bar (Mobile) -->
+    <nav class="md:hidden shrink-0 h-14 bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800/80 grid grid-cols-4 z-20" aria-label="Primary navigation">
       <button type="button" data-tab="feed" class="nav-tab flex flex-col items-center justify-center gap-0.5 text-white cursor-pointer">
         <i data-lucide="play-square" class="w-5 h-5"></i>
         <span class="text-[10px] font-semibold">Feed</span>
@@ -334,13 +392,14 @@
         <span class="text-[10px] font-semibold">Interests</span>
       </button>
     </nav>
+    </div><!-- end Main Column -->
 
     <!-- Firebase Sync & PWA Modal -->
     <div id="firebaseModal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-      <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-h-[88%] overflow-y-auto p-4 space-y-3 shadow-2xl">
+      <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-md max-h-[88%] overflow-y-auto p-4 space-y-3 shadow-2xl">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="text-sm font-bold text-white">Firebase Sync &amp; PWA</h3>
+            <h3 class="text-sm font-bold text-white">Settings · Firebase Sync &amp; PWA</h3>
             <p id="fbStatusText" class="text-[11px] text-zinc-400">Local mode (add keys to firebase-config.js)</p>
           </div>
           <button id="closeFirebaseBtn" type="button" class="p-1 rounded-lg text-zinc-400 hover:text-white cursor-pointer">
@@ -383,7 +442,7 @@ models/{modelId}
 
     <!-- Printer Profiles Modal -->
     <div id="printersModal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-      <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-h-[88%] overflow-y-auto p-4 space-y-3.5 shadow-2xl">
+      <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-md max-h-[88%] overflow-y-auto p-4 space-y-3.5 shadow-2xl">
         <div class="flex items-center justify-between">
           <div>
             <h3 class="text-sm font-bold text-white">Printer Profiles</h3>
@@ -533,7 +592,163 @@ models/{modelId}
         image: "data:image/jpeg;base64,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",
         shape: "tray",
         reason: "2019–2025 RAV4 center console organizer tray printed in PETG."
+      },
+      {
+        id: "m9",
+        title: "Gridfinity Cable Organizing Boxes",
+        category: "Workshop",
+        tags: ["gridfinity", "cable-management", "organizer"],
+        platform: "MakerWorld",
+        material: "PETG",
+        grams: 28,
+        printTime: "~1h 10m",
+        url: "https://makerworld.com/en/models/510993-gridfinity-cable-organizing-boxes",
+        shape: "grid",
+        reason: "Lightweight Gridfinity bins sized to keep charging and USB cables tidy."
+      },
+      {
+        id: "m10",
+        title: "Phone Stand + Cable Dock",
+        category: "Household",
+        tags: ["desk", "cable-management", "everyday-utility"],
+        platform: "MakerWorld",
+        material: "PLA",
+        grams: 48,
+        printTime: "~1h 45m",
+        url: "https://makerworld.com/en/models/1590389-phone-stand-with-cable-organizer-dock-station",
+        image: "https://makerworld.bblmw.com/makerworld/model/US1f9faa0c8dc193/design/2025-07-09_772517b169e08.jpg?x-oss-process=image/resize,w_1000/format,webp",
+        shape: "clip",
+        reason: "Compact charging dock that hides excess cord length inside the base."
+      },
+      {
+        id: "m11",
+        title: "Modular Desk Edge Cable Clip",
+        category: "Household",
+        tags: ["desk", "cable-management", "support-free"],
+        platform: "MakerWorld",
+        material: "PETG",
+        grams: 24,
+        printTime: "~55 min",
+        url: "https://makerworld.com/en/models/1793249-auto-supported-modular-desk-edge-cable-organizer",
+        image: "https://makerworld.bblmw.com/makerworld/model/USfe451fa118eb01/design/2025-09-14_435a06231d2798.png?x-oss-process=image/resize,w_1000/format,webp",
+        shape: "clip",
+        reason: "Tool-free clamp that snaps onto your desk edge to stop cords dropping."
+      },
+      {
+        id: "m12",
+        title: "Gridfinity Portable Cable Winder",
+        category: "Workshop",
+        tags: ["gridfinity", "cable-management", "quick-print"],
+        platform: "MakerWorld",
+        material: "PLA",
+        grams: 35,
+        printTime: "~1h 20m",
+        url: "https://makerworld.com/en/models/871775-gridfinity-storage-for-portable-cable-winder",
+        shape: "grid",
+        reason: "Modular Gridfinity tray built to hold pocket cable winders upright."
+      },
+      {
+        id: "m13",
+        title: "Round Ribbed Self-Watering Planter",
+        category: "Minimalist Decor",
+        tags: ["minimalist", "planter", "home-decor"],
+        platform: "MakerWorld",
+        material: "PLA",
+        grams: 95,
+        printTime: "~3h 30m",
+        url: "https://makerworld.com/en/models/950840-round-self-watering-planter-ribbed-medium",
+        image: "https://makerworld.bblmw.com/makerworld/model/US4a806439c945e2/design/2025-01-04_9fb82b550b876.jpeg?x-oss-process=image/resize,w_1000/format,webp",
+        shape: "vase",
+        reason: "Ribbed minimalist planter with hidden capillary reservoir tray."
+      },
+      {
+        id: "m14",
+        title: "Self-Watering Herb Planter (Bora)",
+        category: "Minimalist Decor",
+        tags: ["minimalist", "planter", "kitchen"],
+        platform: "MakerWorld",
+        material: "PLA",
+        grams: 78,
+        printTime: "~2h 50m",
+        url: "https://makerworld.com/en/models/2826162-self-watering-planter-bora",
+        image: "https://makerworld.bblmw.com/makerworld/model/US1493dbd6303e34/design/8a87d6f75f44eaed.png?x-oss-process=image/resize,w_1000/format,webp",
+        shape: "vase",
+        reason: "Clean countertop herb pot with visible water level reservoir."
+      },
+      {
+        id: "m15",
+        title: "IKEA Skadis Caliper Holder",
+        category: "Workshop",
+        tags: ["pegboard", "tool-holder", "support-free"],
+        platform: "Printables",
+        material: "PETG",
+        grams: 32,
+        printTime: "~1h 10m",
+        url: "https://www.printables.com/model/74530-ikea-skadis-caliper-holder",
+        image: "https://media.printables.com/media/prints/74530/images/806292_6d38cad2-2681-4655-8c5d-a408e0b6a7c7/thumbs/inside/1280x960/jpeg/0cb08d98-a9fd-474f-ad3f-b3fba24fb85c.webp",
+        shape: "bitrack",
+        reason: "Support-free pegboard mount that keeps digital calipers within reach."
+      },
+      {
+        id: "m16",
+        title: "IKEA Skadis Hexagon Wall Board",
+        category: "Workshop",
+        tags: ["pegboard", "wall-mount", "modular"],
+        platform: "Printables",
+        material: "PLA",
+        grams: 115,
+        printTime: "~4h 10m",
+        url: "https://www.printables.com/model/641357-ikea-skadis-hexagon",
+        image: "https://media.printables.com/media/prints/641357/images/5066197_95d1f425-082a-43cf-bfa9-164461050851_364ab04a-af5a-40d4-8483-2f02e8891889/thumbs/cover/800x800/jpg/skadis-hexagon.jpg",
+        shape: "pegboard",
+        reason: "Printable hexagon pegboard tile compatible with standard Skadis hooks."
+      },
+      {
+        id: "m17",
+        title: "Under-Desk Spool Mounting Hooks",
+        category: "Workshop",
+        tags: ["under-desk", "3d-printing", "storage"],
+        platform: "Printables",
+        material: "PETG",
+        grams: 44,
+        printTime: "~1h 35m",
+        url: "https://www.printables.com/model/1373343-under-desk-spool-mounting-hooks-for-filament-rolls/related",
+        shape: "hook",
+        reason: "Hang spare 1kg PLA and PETG spools neatly underneath your workbench."
+      },
+      {
+        id: "m18",
+        title: "Skadis Universal Wall Mount",
+        category: "Workshop",
+        tags: ["pegboard", "wall-mount", "quick-print"],
+        platform: "Printables",
+        material: "PETG",
+        grams: 26,
+        printTime: "~50 min",
+        url: "https://www.printables.com/model/242490-ikea-skadis-wall-mount",
+        image: "https://media.printables.com/media/prints/242490/images/2188469_b4e408c4-491b-4011-96ec-37bd36dc3004/thumbs/inside/1280x960/jpg/img_1743.webp",
+        shape: "bitrack",
+        reason: "Sturdy spacer mounts for hanging modular tool panels flush to drywall."
       }
+    ];
+
+    const DISCOVERY_IDEAS = [
+      { title: "Fluted Minimalist Catchall Tray", category: "Minimalist Decor", tags: ["minimalist", "desk", "home-decor"], platform: "MakerWorld", material: "PLA", grams: 52, printTime: "~1h 50m", shape: "tray", query: "fluted minimalist catchall tray" },
+      { title: "MagSafe Under-Monitor Charger Stand", category: "Household", tags: ["desk", "cable-management", "minimalist"], platform: "MakerWorld", material: "PLA", grams: 38, printTime: "~1h 25m", shape: "clip", query: "magsafe desk charger stand" },
+      { title: "Gridfinity 2x3 Screwdriver & Hex Bin", category: "Workshop", tags: ["gridfinity", "tool-holder", "organizer"], platform: "Printables", material: "PETG", grams: 64, printTime: "~2h 15m", shape: "grid", query: "gridfinity screwdriver holder" },
+      { title: "Hexagon Geometric Coaster Set", category: "Minimalist Decor", tags: ["minimalist", "coasters", "quick-print"], platform: "MakerWorld", material: "PLA", grams: 42, printTime: "~1h 20m", shape: "pegboard", query: "minimalist hexagon coaster set" },
+      { title: "Under-Desk Drawer Slide Organizer", category: "Household", tags: ["under-desk", "desk", "storage"], platform: "Printables", material: "PLA", grams: 125, printTime: "~4h 20m", shape: "tray", query: "under desk drawer organizer" },
+      { title: "Wall Control Pliers & Cutter Rack", category: "Workshop", tags: ["pegboard", "wall-mount", "tool-holder"], platform: "Printables", material: "PETG", grams: 46, printTime: "~1h 30m", shape: "bitrack", query: "wall control pliers holder" },
+      { title: "Origami Spiral Desk Lamp Shade", category: "Minimalist Decor", tags: ["minimalist", "lighting", "vase-mode"], platform: "MakerWorld", material: "PLA", grams: 74, printTime: "~2h 40m", shape: "vase", query: "spiral origami lamp shade" },
+      { title: "Snap-Fit USB-C & SD Card Vault", category: "Household", tags: ["desk", "cable-management", "quick-print"], platform: "MakerWorld", material: "PLA", grams: 22, printTime: "~48 min", shape: "clip", query: "sd card usb holder case" },
+      { title: "RAV4 Cup Holder Trash Bin", category: "Car", tags: ["car", "cup-holder", "everyday-utility"], platform: "MakerWorld", material: "PETG", grams: 92, printTime: "~3h 15m", shape: "vase", query: "cup holder trash can car" },
+      { title: "Windshield Washer Anti-Splash Funnel", category: "Car", tags: ["car", "garage", "quick-print"], platform: "MakerWorld", material: "PETG", grams: 28, printTime: "~55 min", shape: "vase", query: "windshield washer fluid funnel" },
+      { title: "Minimalist AirPods & Watch Valet", category: "Minimalist Decor", tags: ["minimalist", "desk", "everyday-utility"], platform: "MakerWorld", material: "PLA", grams: 44, printTime: "~1h 35m", shape: "tray", query: "minimalist watch airpods stand" },
+      { title: "AnkerMake M5 Nozzle & Scraper Caddy", category: "Workshop", tags: ["3d-printing", "tool-holder", "gridfinity"], platform: "Printables", material: "PETG", grams: 36, printTime: "~1h 15m", shape: "bitrack", query: "ankermake m5 tool holder" },
+      { title: "Propagating Tube Wall Vase", category: "Minimalist Decor", tags: ["flowers", "minimalist", "wall-mount"], platform: "Printables", material: "PLA", grams: 31, printTime: "~1h 05m", shape: "flower", query: "propagation wall vase" },
+      { title: "Magnetic Paper Towel & Shop Roll Bracket", category: "Workshop", tags: ["workshop", "wall-mount", "storage"], platform: "MakerWorld", material: "PETG", grams: 58, printTime: "~2h 00m", shape: "hook", query: "magnetic paper towel holder" },
+      { title: "Kitchen Spice Tiered Risers", category: "Household", tags: ["kitchen", "storage", "minimalist"], platform: "Printables", material: "PLA", grams: 110, printTime: "~3h 45m", shape: "tray", query: "kitchen spice rack riser" },
+      { title: "Laptop Vertical Dock Stand", category: "Household", tags: ["desk", "minimalist", "support-free"], platform: "MakerWorld", material: "PLA", grams: 88, printTime: "~3h 05m", shape: "hook", query: "vertical laptop stand" }
     ];
 
     const STORAGE_KEY = "print_tok_prototype_v1";
@@ -569,12 +784,22 @@ models/{modelId}
       manualTagOffsets: {},
       manualMaterialOffsets: {},
       searchWeights: {},
+      discoveredModels: [],
       steerMessages: [
         { role: "gemini", text: "Tell me what to print more or less of (e.g., 'More kitchen & minimalist decor, less car parts')." }
       ],
       searchQuery: "",
       wireframeMode: {}
     };
+
+    function getAllModels() {
+      const seen = new Set();
+      return [...MODELS, ...(state.discoveredModels || [])].filter((m) => {
+        if (seen.has(m.id)) return false;
+        seen.add(m.id);
+        return true;
+      });
+    }
 
     let activeThree = {
       modelId: null,
@@ -597,6 +822,7 @@ models/{modelId}
           if (parsed && parsed.manualTagOffsets) state.manualTagOffsets = parsed.manualTagOffsets;
           if (parsed && parsed.manualMaterialOffsets) state.manualMaterialOffsets = parsed.manualMaterialOffsets;
           if (parsed && parsed.searchWeights) state.searchWeights = parsed.searchWeights;
+          if (parsed && Array.isArray(parsed.discoveredModels)) state.discoveredModels = parsed.discoveredModels;
           if (parsed && Array.isArray(parsed.steerMessages) && parsed.steerMessages.length) state.steerMessages = parsed.steerMessages;
         }
       } catch (e) {}
@@ -606,7 +832,7 @@ models/{modelId}
       if (!state.printers.some((p) => p.id === state.activePrinterId)) {
         state.activePrinterId = state.printers[0].id;
       }
-      MODELS.forEach((m) => {
+      getAllModels().forEach((m) => {
         if (!state.interactions[m.id]) {
           state.interactions[m.id] = { ...(DEFAULT_INTERACTIONS[m.id] || { liked: false, disliked: false, queued: false, made: false }) };
         }
@@ -704,6 +930,7 @@ models/{modelId}
               if (data.manualTagOffsets) state.manualTagOffsets = data.manualTagOffsets;
               if (data.manualMaterialOffsets) state.manualMaterialOffsets = data.manualMaterialOffsets;
               if (data.searchWeights) state.searchWeights = data.searchWeights;
+              if (Array.isArray(data.discoveredModels)) state.discoveredModels = data.discoveredModels;
               if (Array.isArray(data.steerMessages) && data.steerMessages.length) state.steerMessages = data.steerMessages;
               saveState(true);
               renderPrinters();
@@ -732,6 +959,7 @@ models/{modelId}
           manualOffsets: state.manualOffsets,
           manualTagOffsets: state.manualTagOffsets,
           manualMaterialOffsets: state.manualMaterialOffsets,
+          discoveredModels: (state.discoveredModels || []).slice(0, 60),
           searchWeights: state.searchWeights,
           steerMessages: state.steerMessages,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -773,6 +1001,8 @@ models/{modelId}
       } else if (fb.user) {
         status.textContent = "Live Firestore sync active";
         userRow.textContent = `Signed in as ${fb.user.email || fb.user.displayName || "User"}`;
+        const pill = document.getElementById("desktopUserPill");
+        if (pill) pill.textContent = fb.user.email || fb.user.displayName || "Signed in";
         signInBtn.classList.add("hidden");
         signOutBtn.classList.remove("hidden");
         seedBtn.classList.remove("hidden");
@@ -808,6 +1038,8 @@ models/{modelId}
       const active = state.printers.find((p) => p.id === state.activePrinterId) || state.printers[0];
       if (active) {
         document.getElementById("activePrinterBadge").textContent = active.name;
+      const deskBadge = document.getElementById("activePrinterBadgeDesktop");
+      if (deskBadge) deskBadge.textContent = active.name;
       }
       const list = document.getElementById("printerProfilesList");
       if (!list) return;
@@ -847,7 +1079,7 @@ models/{modelId}
       const tags = {};
       const materials = { PLA: 0, PETG: 0 };
 
-      MODELS.forEach((m) => {
+      getAllModels().forEach((m) => {
         const inter = state.interactions[m.id] || {};
         let delta = 0;
         if (inter.liked) delta += 2;
@@ -1062,37 +1294,92 @@ models/{modelId}
       setTimeout(() => heart.remove(), 760);
     }
 
-    function renderFeed() {
-      const feed = document.getElementById("viewFeed");
-      const currentScroll = feed.scrollTop;
-      feed.innerHTML = "";
+    function scoreModelForFeed(m) {
+      const { categories, tags, materials } = computePreferences();
+      let score = (categories[m.category] || 0) * 2 + (materials[m.material] || 0);
+      m.tags.forEach((t) => { score += (tags[t] || 0); });
+      const inter = state.interactions[m.id] || {};
+      if (inter.disliked) score -= 50;
+      if (inter.made) score -= 12;
+      if (!inter.liked && !inter.disliked && !inter.queued && !inter.made) score += 6;
+      return score;
+    }
 
-      MODELS.forEach((m, idx) => {
-        const inter = state.interactions[m.id] || {};
-        const card = document.createElement("article");
-        card.className = "snap-card relative w-full h-full flex flex-col bg-zinc-950";
-        card.dataset.modelId = m.id;
+    function appendDiscoveryBatch(count = 4) {
+      const { categories, materials } = computePreferences();
+      const existingTitles = new Set(getAllModels().map((m) => m.title.toLowerCase()));
+      const candidates = DISCOVERY_IDEAS
+        .filter((idea) => !existingTitles.has(idea.title.toLowerCase()))
+        .map((idea) => ({
+          ...idea,
+          score: (categories[idea.category] || 0) * 2 + (materials[idea.material] || 0) + Math.random() * 4
+        }))
+        .sort((a, b) => b.score - a.score);
 
-        card.innerHTML = `
-          <!-- Top Image Area (~62% height) -->
+      const batch = [];
+      for (let i = 0; i < count; i++) {
+        const pick = candidates[i] || DISCOVERY_IDEAS[(state.discoveredModels.length + i) % DISCOVERY_IDEAS.length];
+        const round = Math.floor((state.discoveredModels.length + i) / DISCOVERY_IDEAS.length) + 1;
+        const title = round > 1 && existingTitles.has(pick.title.toLowerCase()) ? `${pick.title} · Variant ${round}` : pick.title;
+        const id = `d_${Date.now()}_${i}_${Math.floor(Math.random() * 1000)}`;
+        const baseSearch = pick.platform === "Printables"
+          ? `https://www.printables.com/search/models?q=${encodeURIComponent(pick.query)}`
+          : `https://makerworld.com/en/search/models?keyword=${encodeURIComponent(pick.query)}`;
+        const model = {
+          id,
+          title,
+          category: pick.category,
+          tags: pick.tags,
+          platform: pick.platform,
+          material: pick.material,
+          grams: pick.grams,
+          printTime: pick.printTime,
+          url: baseSearch,
+          shape: pick.shape,
+          suggested: true,
+          reason: `Tailored to your ${pick.category} & ${pick.material} weights · Tap STL to pick a top remix.`
+        };
+        state.discoveredModels.push(model);
+        state.interactions[id] = { liked: false, disliked: false, queued: false, made: false };
+        batch.push(model);
+      }
+      saveState();
+      return batch;
+    }
+
+    function createFeedCardElement(m, idx) {
+      const inter = state.interactions[m.id] || {};
+      const card = document.createElement("article");
+      card.className = "snap-card relative w-full h-full md:max-w-[520px] md:mx-auto md:py-4 flex flex-col bg-zinc-950";
+      card.dataset.modelId = m.id;
+
+      const mediaHtml = m.image
+        ? `<img src="${m.image}" alt="${m.title}" class="w-full h-full object-cover" draggable="false" loading="lazy" />`
+        : `<div class="w-full h-full bg-gradient-to-br from-emerald-950/80 via-zinc-900 to-zinc-950 flex flex-col items-center justify-center p-6 text-center">
+             <div class="w-20 h-20 rounded-3xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-4">
+               <i data-lucide="box" class="w-10 h-10 text-emerald-400"></i>
+             </div>
+             <div class="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1">For You · ${m.category}</div>
+             <div class="text-lg font-bold text-white max-w-xs">${m.title}</div>
+             <div class="text-xs text-zinc-400 mt-1.5 max-w-xs">Spin the 3D preview below or tap STL to open ${m.platform}</div>
+           </div>`;
+
+      card.innerHTML = `
+        <div class="w-full h-full flex flex-col md:rounded-2xl md:border md:border-zinc-800 md:overflow-hidden bg-zinc-950 md:shadow-2xl">
+          <!-- Top Media Area -->
           <div class="relative flex-1 min-h-0 bg-zinc-900 overflow-hidden select-none" data-tap-area="${m.id}">
-            <img
-              src="${m.image}"
-              alt="${m.title}"
-              class="w-full h-full object-cover"
-              draggable="false"
-            />
+            ${mediaHtml}
             <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-black/30 pointer-events-none"></div>
 
             <!-- Top-left Pills -->
-            <div class="absolute top-3 left-3 flex items-center gap-1.5 pointer-events-none">
+            <div class="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap pointer-events-none">
               <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/60 backdrop-blur-md text-white border border-white/10">${m.category}</span>
               <span class="px-2 py-1 rounded-full text-[11px] font-medium bg-black/60 backdrop-blur-md text-zinc-200 border border-white/10">${m.platform}</span>
+              ${m.suggested ? '<span class="px-2 py-1 rounded-full text-[11px] font-semibold bg-emerald-600/85 text-white">Suggested</span>' : ""}
               ${inter.made ? '<span class="px-2 py-1 rounded-full text-[11px] font-semibold bg-sky-600/90 text-white">Made</span>' : ""}
             </div>
 
-            <!-- Double-tap hint on first card -->
-            ${idx === 0 ? '<div class="absolute top-3 right-14 px-2.5 py-1 rounded-full text-[10px] font-medium bg-black/55 text-zinc-200 backdrop-blur-md pointer-events-none">Double-tap to Like</div>' : ""}
+            ${idx === 0 ? '<div class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-medium bg-black/55 text-zinc-200 backdrop-blur-md pointer-events-none">Double-tap to Like</div>' : ""}
 
             <!-- Floating Right Action Rail (TikTok style) -->
             <div class="absolute right-2.5 bottom-3 flex flex-col items-center gap-3 z-20">
@@ -1135,21 +1422,14 @@ models/{modelId}
 
           <!-- Bottom Section: Interactive 3D Model + Print Time + Material (g) -->
           <div class="shrink-0 bg-zinc-950 border-t border-zinc-800/90 px-3.5 py-3 flex items-center gap-3">
-            <!-- Interactive 3D Preview Box -->
             <div class="relative w-28 h-24 shrink-0 rounded-xl bg-zinc-900 border border-zinc-800 overflow-hidden">
               <div class="w-full h-full" data-three-box="${m.id}"></div>
-              <button
-                type="button"
-                data-wireframe-id="${m.id}"
-                class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-zinc-950/80 text-[9px] font-semibold text-zinc-300 border border-zinc-700 cursor-pointer"
-                title="Toggle 3D wireframe"
-              >
+              <button type="button" data-wireframe-id="${m.id}" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-zinc-950/80 text-[9px] font-semibold text-zinc-300 border border-zinc-700 cursor-pointer" title="Toggle 3D wireframe">
                 ${state.wireframeMode[m.id] ? "Solid" : "Mesh"}
               </button>
               <span class="absolute top-1 left-1.5 text-[9px] font-semibold text-emerald-400 pointer-events-none">3D Drag</span>
             </div>
 
-            <!-- Metadata & Specs -->
             <div class="flex-1 min-w-0">
               <h3 class="text-sm font-bold text-white truncate">${m.title}</h3>
               <p class="text-[11px] text-zinc-400 line-clamp-2 mt-0.5 leading-snug">${m.reason}</p>
@@ -1165,8 +1445,19 @@ models/{modelId}
               </div>
             </div>
           </div>
-        `;
-        feed.appendChild(card);
+        </div>
+      `;
+      return card;
+    }
+
+    function renderFeed() {
+      const feed = document.getElementById("viewFeed");
+      const currentScroll = feed.scrollTop;
+      feed.innerHTML = "";
+
+      const ranked = [...getAllModels()].sort((a, b) => scoreModelForFeed(b) - scoreModelForFeed(a));
+      ranked.forEach((m, idx) => {
+        feed.appendChild(createFeedCardElement(m, idx));
       });
 
       feed.scrollTop = currentScroll;
@@ -1186,10 +1477,24 @@ models/{modelId}
           entries.forEach((entry) => {
             if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
               const id = entry.target.dataset.modelId;
-              const model = MODELS.find((m) => m.id === id);
+              const model = getAllModels().find((m) => m.id === id);
               const box = entry.target.querySelector(`[data-three-box="${id}"]`);
               if (model && box && activeThree.modelId !== id) {
                 mountThreeViewer(box, model);
+              }
+              const allCards = Array.from(feed.querySelectorAll(".snap-card"));
+              const pos = allCards.indexOf(entry.target);
+              if (pos >= allCards.length - 2 && !window.__ptAppending) {
+                window.__ptAppending = true;
+                const added = appendDiscoveryBatch(4);
+                added.forEach((nm, i) => {
+                  const newCard = createFeedCardElement(nm, allCards.length + i);
+                  feed.appendChild(newCard);
+                  window.__ptObserver.observe(newCard);
+                });
+                if (window.lucide) window.lucide.createIcons();
+                showToast(`Loaded ${added.length} more tailored prints`);
+                setTimeout(() => { window.__ptAppending = false; }, 400);
               }
             }
           });
@@ -1200,7 +1505,7 @@ models/{modelId}
 
       // Mount first visible immediately
       const firstId = cards[0].dataset.modelId;
-      const firstModel = MODELS.find((m) => m.id === firstId);
+      const firstModel = getAllModels().find((m) => m.id === firstId);
       const firstBox = cards[0].querySelector(`[data-three-box="${firstId}"]`);
       if (firstModel && firstBox && !activeThree.modelId) {
         mountThreeViewer(firstBox, firstModel);
@@ -1209,7 +1514,7 @@ models/{modelId}
 
     function renderQueue() {
       const list = document.getElementById("queueList");
-      const queued = MODELS.filter((m) => state.interactions[m.id]?.queued);
+      const queued = getAllModels().filter((m) => state.interactions[m.id]?.queued);
       list.innerHTML = "";
 
       if (queued.length === 0) {
@@ -1307,7 +1612,7 @@ models/{modelId}
       const list = document.getElementById("searchResultsList");
       const q = (state.searchQuery || "").trim().toLowerCase();
       const matches = q
-        ? MODELS.filter((m) =>
+        ? getAllModels().filter((m) =>
             m.title.toLowerCase().includes(q) ||
             m.category.toLowerCase().includes(q) ||
             m.material.toLowerCase().includes(q) ||
@@ -1458,6 +1763,12 @@ models/{modelId}
         btn.className = active
           ? "nav-tab flex flex-col items-center justify-center gap-0.5 text-white cursor-pointer relative"
           : "nav-tab flex flex-col items-center justify-center gap-0.5 text-zinc-500 hover:text-zinc-300 cursor-pointer relative";
+      });
+      document.querySelectorAll(".nav-tab-desktop").forEach((btn) => {
+        const active = btn.dataset.tab === navTab;
+        btn.className = active
+          ? "nav-tab-desktop w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold bg-zinc-900 text-white cursor-pointer"
+          : "nav-tab-desktop w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900/60 cursor-pointer";
       });
 
       if (tab === "search") renderSearch();
@@ -1687,16 +1998,31 @@ Guidelines: ${userMsgs.join(" | ") || "None"}
 Current Weights: ${weights}`, "Steering prompt copied!");
       });
 
-      // Bottom Nav
-      document.querySelectorAll(".nav-tab").forEach((btn) => {
+      // Mobile & Desktop Nav
+      document.querySelectorAll(".nav-tab, .nav-tab-desktop").forEach((btn) => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      function scrollFeedBy(dir) {
+        const feed = document.getElementById("viewFeed");
+        if (!feed) return;
+        feed.scrollBy({ top: dir * feed.clientHeight, behavior: "smooth" });
+      }
+      const feedPrevBtn = document.getElementById("feedPrevBtn");
+      const feedNextBtn = document.getElementById("feedNextBtn");
+      if (feedPrevBtn) feedPrevBtn.addEventListener("click", () => scrollFeedBy(-1));
+      if (feedNextBtn) feedNextBtn.addEventListener("click", () => scrollFeedBy(1));
+      document.addEventListener("keydown", (e) => {
+        if (state.activeTab !== "feed" || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+        if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); scrollFeedBy(1); }
+        if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); scrollFeedBy(-1); }
       });
 
       // Printer Profiles Modal
       const pModal = document.getElementById("printersModal");
-      document.getElementById("openPrintersBtn").addEventListener("click", () => {
-        renderPrinters();
-        pModal.classList.remove("hidden");
+      ["openPrintersBtn", "openPrintersBtnDesktop"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", () => { renderPrinters(); pModal.classList.remove("hidden"); });
       });
       document.getElementById("closePrintersBtn").addEventListener("click", () => pModal.classList.add("hidden"));
       pModal.addEventListener("click", (e) => { if (e.target === pModal) pModal.classList.add("hidden"); });
@@ -1740,7 +2066,10 @@ Current Weights: ${weights}`, "Steering prompt copied!");
 
       // Firebase / PWA Modal
       const fbModal = document.getElementById("firebaseModal");
-      document.getElementById("openFirebaseBtn").addEventListener("click", () => fbModal.classList.remove("hidden"));
+      ["openFirebaseBtn", "openSettingsSidebarBtn"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", () => fbModal.classList.remove("hidden"));
+      });
       document.getElementById("closeFirebaseBtn").addEventListener("click", () => fbModal.classList.add("hidden"));
       fbModal.addEventListener("click", (e) => { if (e.target === fbModal) fbModal.classList.add("hidden"); });
 
@@ -1772,7 +2101,7 @@ Current Weights: ${weights}`, "Steering prompt copied!");
             }, { merge: true });
           });
           await batch.commit();
-          showToast("Seeded 8 models to Firestore!");
+          showToast(`Seeded ${MODELS.length} models to Firestore!`);
         } catch (e) {
           showToast("Firestore seed failed");
         }
