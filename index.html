@@ -7,6 +7,9 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -301,29 +304,43 @@
       </button>
     </nav>
 
-    <!-- Firebase & GitHub PWA Blueprint Modal -->
+    <!-- Firebase Sync & PWA Modal -->
     <div id="firebaseModal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-      <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-h-[85%] overflow-y-auto p-4 space-y-3 shadow-2xl">
+      <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-h-[88%] overflow-y-auto p-4 space-y-3 shadow-2xl">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-white">Firebase + GitHub PWA Blueprint</h3>
+          <div>
+            <h3 class="text-sm font-bold text-white">Firebase Sync &amp; PWA</h3>
+            <p id="fbStatusText" class="text-[11px] text-zinc-400">Local mode (add keys to firebase-config.js)</p>
+          </div>
           <button id="closeFirebaseBtn" type="button" class="p-1 rounded-lg text-zinc-400 hover:text-white cursor-pointer">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
-        <p class="text-xs text-zinc-300 leading-relaxed">
-          This local prototype runs in-browser with <code class="text-emerald-300">localStorage</code>. To deploy via GitHub Pages / Vercel as an installable phone PWA backed by Firebase Firestore, wire these 3 collections:
-        </p>
-        <pre class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-[11px] text-emerald-300 overflow-x-auto leading-relaxed">models/{modelId}
-  title, category, tags[], material,
-  grams, printTime, url, imageUrl, shape
 
-interactions/{userId}/items/{modelId}
-  liked, disliked, queued, made, updatedAt
+        <div id="fbAuthBox" class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
+          <div id="fbUserRow" class="text-xs text-zinc-300">Not signed in</div>
+          <div class="flex items-center gap-2">
+            <button id="fbSignInBtn" type="button" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+              Sign in with Google
+            </button>
+            <button id="fbSignOutBtn" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer">
+              Sign Out
+            </button>
+          </div>
+          <button id="fbSeedBtn" type="button" class="hidden w-full py-1.5 rounded-xl text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 text-emerald-300 border border-zinc-700 cursor-pointer">
+            Seed Starter Catalog to Firestore
+          </button>
+        </div>
 
-preferences/{userId}
-  categoryWeights{}, tagWeights{}, materialWeights{}</pre>
+        <pre class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-[11px] text-emerald-300 overflow-x-auto leading-relaxed">users/{uid}/print_tok/state
+  interactions, printers, activePrinterId,
+  manualOffsets, manualTagOffsets,
+  manualMaterialOffsets, searchWeights, steerMessages
+
+models/{modelId}
+  title, category, tags[], material, grams, printTime, url</pre>
         <div class="flex items-center gap-2 pt-1">
-          <button id="downloadJsonBtn" type="button" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+          <button id="downloadJsonBtn" type="button" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 cursor-pointer">
             Download State JSON
           </button>
           <button id="resetDemoBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 cursor-pointer">
@@ -565,7 +582,104 @@ preferences/{userId}
       });
     }
 
-    function saveState() {
+    let fb = { enabled: false, auth: null, db: null, user: null, unsub: null, syncingRemote: false };
+
+    function initFirebase() {
+      const cfg = window.PRINT_TOK_FIREBASE_CONFIG;
+      if (!cfg || !cfg.projectId || !window.firebase) {
+        updateFirebaseUI();
+        return;
+      }
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(cfg);
+        fb.auth = firebase.auth();
+        fb.db = firebase.firestore();
+        fb.enabled = true;
+
+        fb.auth.onAuthStateChanged((user) => {
+          fb.user = user;
+          if (fb.unsub) { fb.unsub(); fb.unsub = null; }
+          if (user) {
+            const docRef = fb.db.collection("users").doc(user.uid).collection("print_tok").doc("state");
+            fb.unsub = docRef.onSnapshot((snap) => {
+              if (!snap.exists) {
+                syncStateToFirestore();
+                return;
+              }
+              const data = snap.data() || {};
+              fb.syncingRemote = true;
+              if (data.interactions) state.interactions = data.interactions;
+              if (Array.isArray(data.printers) && data.printers.length) state.printers = data.printers;
+              if (data.activePrinterId) state.activePrinterId = data.activePrinterId;
+              if (data.manualOffsets) state.manualOffsets = data.manualOffsets;
+              if (data.manualTagOffsets) state.manualTagOffsets = data.manualTagOffsets;
+              if (data.manualMaterialOffsets) state.manualMaterialOffsets = data.manualMaterialOffsets;
+              if (data.searchWeights) state.searchWeights = data.searchWeights;
+              if (Array.isArray(data.steerMessages) && data.steerMessages.length) state.steerMessages = data.steerMessages;
+              saveState(true);
+              renderPrinters();
+              renderFeed();
+              if (state.activeTab === "queue") renderQueue();
+              if (state.activeTab === "interests") renderInterests();
+              if (state.activeTab === "tune") renderTune();
+              if (state.activeTab === "search") renderSearch();
+              fb.syncingRemote = false;
+            });
+          }
+          updateFirebaseUI();
+        });
+      } catch (err) {
+        updateFirebaseUI();
+      }
+    }
+
+    function syncStateToFirestore() {
+      if (!fb.enabled || !fb.user || fb.syncingRemote) return;
+      try {
+        fb.db.collection("users").doc(fb.user.uid).collection("print_tok").doc("state").set({
+          interactions: state.interactions,
+          printers: state.printers,
+          activePrinterId: state.activePrinterId,
+          manualOffsets: state.manualOffsets,
+          manualTagOffsets: state.manualTagOffsets,
+          manualMaterialOffsets: state.manualMaterialOffsets,
+          searchWeights: state.searchWeights,
+          steerMessages: state.steerMessages,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      } catch (e) {}
+    }
+
+    function updateFirebaseUI() {
+      const status = document.getElementById("fbStatusText");
+      const userRow = document.getElementById("fbUserRow");
+      const signInBtn = document.getElementById("fbSignInBtn");
+      const signOutBtn = document.getElementById("fbSignOutBtn");
+      const seedBtn = document.getElementById("fbSeedBtn");
+      if (!status) return;
+
+      if (!fb.enabled) {
+        status.textContent = "Local mode (paste config in firebase-config.js)";
+        userRow.textContent = "Firebase not configured yet";
+        signInBtn.classList.add("opacity-50");
+        signOutBtn.classList.add("hidden");
+        seedBtn.classList.add("hidden");
+      } else if (fb.user) {
+        status.textContent = "Live Firestore sync active";
+        userRow.textContent = `Signed in as ${fb.user.email || fb.user.displayName || "User"}`;
+        signInBtn.classList.add("hidden");
+        signOutBtn.classList.remove("hidden");
+        seedBtn.classList.remove("hidden");
+      } else {
+        status.textContent = "Firebase connected · Sign in to sync";
+        userRow.textContent = "Sign in to sync across phone & desktop";
+        signInBtn.classList.remove("hidden", "opacity-50");
+        signOutBtn.classList.add("hidden");
+        seedBtn.classList.add("hidden");
+      }
+    }
+
+    function saveState(skipRemote) {
       try {
         localStorage.setItem(
           STORAGE_KEY,
@@ -581,6 +695,7 @@ preferences/{userId}
           })
         );
       } catch (e) {}
+      if (!skipRemote) syncStateToFirestore();
     }
 
     function renderPrinters() {
@@ -1269,6 +1384,7 @@ preferences/{userId}
       loadState();
       renderPrinters();
       renderFeed();
+      initFirebase();
 
       // Feed interactions (action buttons, wireframe toggle, double-tap like)
       const feed = document.getElementById("viewFeed");
@@ -1521,6 +1637,47 @@ Current Weights: ${weights}`, "Steering prompt copied!");
       document.getElementById("openFirebaseBtn").addEventListener("click", () => fbModal.classList.remove("hidden"));
       document.getElementById("closeFirebaseBtn").addEventListener("click", () => fbModal.classList.add("hidden"));
       fbModal.addEventListener("click", (e) => { if (e.target === fbModal) fbModal.classList.add("hidden"); });
+
+      document.getElementById("fbSignInBtn").addEventListener("click", () => {
+        if (!fb.enabled || !fb.auth) {
+          showToast("Add your Firebase config to firebase-config.js first");
+          return;
+        }
+        const provider = new firebase.auth.GoogleAuthProvider();
+        fb.auth.signInWithPopup(provider).catch(() => {
+          fb.auth.signInWithRedirect(provider).catch(() => showToast("Sign-in failed"));
+        });
+      });
+
+      document.getElementById("fbSignOutBtn").addEventListener("click", () => {
+        if (fb.auth) fb.auth.signOut().then(() => showToast("Signed out"));
+      });
+
+      document.getElementById("fbSeedBtn").addEventListener("click", async () => {
+        if (!fb.enabled || !fb.db) return;
+        try {
+          const batch = fb.db.batch();
+          MODELS.forEach((m) => {
+            const ref = fb.db.collection("models").doc(m.id);
+            batch.set(ref, {
+              title: m.title,
+              category: m.category,
+              tags: m.tags,
+              platform: m.platform,
+              material: m.material,
+              grams: m.grams,
+              printTime: m.printTime,
+              url: m.url,
+              shape: m.shape,
+              reason: m.reason
+            }, { merge: true });
+          });
+          await batch.commit();
+          showToast("Seeded 8 models to Firestore!");
+        } catch (e) {
+          showToast("Firestore seed failed");
+        }
+      });
 
       document.getElementById("downloadJsonBtn").addEventListener("click", () => {
         const payload = { activePrinterId: state.activePrinterId, printers: state.printers, interactions: state.interactions, preferences: computePreferences() };
