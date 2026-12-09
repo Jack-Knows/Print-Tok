@@ -90,6 +90,37 @@
   <!-- Phone-First Shell (Full-bleed on mobile, sleek phone frame on desktop) -->
   <div class="relative w-full h-full sm:max-w-[430px] sm:h-[94vh] sm:max-h-[880px] bg-zinc-950 sm:rounded-[32px] sm:border sm:border-zinc-800 sm:shadow-2xl flex flex-col overflow-hidden">
 
+    <!-- Full-Screen Google Sign-In Gate -->
+    <div id="authGate" class="absolute inset-0 z-50 bg-zinc-950 flex flex-col items-center justify-center p-6 text-center">
+      <div class="w-full max-w-xs space-y-6">
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shadow-lg shadow-emerald-950/50">
+          <span class="w-3.5 h-3.5 rounded-full bg-emerald-400"></span>
+        </div>
+        <div class="space-y-2">
+          <h1 class="text-2xl font-bold tracking-tight text-white">Print Tok</h1>
+          <p class="text-xs text-zinc-400 leading-relaxed">Sign in with Google to access your 3D print feed, queue, and AnkerMake M5 preferences.</p>
+        </div>
+
+        <div id="authGateLoading" class="py-3 text-xs text-zinc-400 flex items-center justify-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Checking session...
+        </div>
+
+        <div id="authGateActions" class="hidden space-y-3">
+          <button id="gateSignInBtn" type="button" class="w-full py-3 px-4 rounded-xl text-sm font-semibold bg-white hover:bg-zinc-100 text-zinc-900 flex items-center justify-center gap-2.5 cursor-pointer shadow-lg transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+          <p id="gateAuthError" class="hidden text-[11px] text-rose-300 bg-rose-950/60 border border-rose-500/30 rounded-xl px-3 py-2 text-left leading-relaxed"></p>
+        </div>
+      </div>
+    </div>
+
     <!-- Top Floating Header -->
     <header class="shrink-0 h-12 px-4 flex items-center justify-between bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 z-20">
       <div class="flex items-center gap-2">
@@ -582,11 +613,64 @@ models/{modelId}
       });
     }
 
-    let fb = { enabled: false, auth: null, db: null, user: null, unsub: null, syncingRemote: false };
+    let fb = { enabled: false, authReady: false, auth: null, db: null, user: null, unsub: null, syncingRemote: false };
+
+    function formatAuthError(err) {
+      const code = (err && err.code) || "";
+      const host = window.location.hostname || "this domain";
+      if (code === "auth/unauthorized-domain") {
+        return `Domain not authorized (${host}). Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`;
+      }
+      if (code === "auth/operation-not-allowed") {
+        return "Google Sign-In is disabled. Enable Google in Firebase Console → Authentication → Sign-in method.";
+      }
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return "Sign-in window was closed before completing.";
+      }
+      if (code === "auth/popup-blocked") {
+        return "Popup was blocked by your browser. Allow popups or try again.";
+      }
+      return (err && (err.message || err.code)) ? `${code ? code + ": " : ""}${err.message || ""}` : "Sign-in failed. Check Firebase Auth settings.";
+    }
+
+    function showAuthError(err) {
+      const msg = formatAuthError(err);
+      const errEl = document.getElementById("gateAuthError");
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.classList.remove("hidden");
+      }
+      showToast(err && err.code ? err.code : "Sign-in failed");
+    }
+
+    function handleGoogleSignIn() {
+      if (!fb.enabled || !fb.auth) {
+        showToast("Add your Firebase config to firebase-config.js first");
+        return;
+      }
+      const errEl = document.getElementById("gateAuthError");
+      if (errEl) errEl.classList.add("hidden");
+      const gateBtn = document.getElementById("gateSignInBtn");
+      if (gateBtn) gateBtn.disabled = true;
+
+      const provider = new firebase.auth.GoogleAuthProvider();
+      fb.auth.signInWithPopup(provider).catch((err) => {
+        const code = err && err.code;
+        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+          return fb.auth.signInWithRedirect(provider).catch((redirectErr) => {
+            showAuthError(redirectErr);
+          });
+        }
+        showAuthError(err);
+      }).finally(() => {
+        if (gateBtn) gateBtn.disabled = false;
+      });
+    }
 
     function initFirebase() {
       const cfg = window.PRINT_TOK_FIREBASE_CONFIG;
       if (!cfg || !cfg.projectId || !window.firebase) {
+        fb.authReady = true;
         updateFirebaseUI();
         return;
       }
@@ -596,7 +680,12 @@ models/{modelId}
         fb.db = firebase.firestore();
         fb.enabled = true;
 
+        fb.auth.getRedirectResult().catch((err) => {
+          if (err) showAuthError(err);
+        });
+
         fb.auth.onAuthStateChanged((user) => {
+          fb.authReady = true;
           fb.user = user;
           if (fb.unsub) { fb.unsub(); fb.unsub = null; }
           if (user) {
@@ -656,6 +745,23 @@ models/{modelId}
       const signInBtn = document.getElementById("fbSignInBtn");
       const signOutBtn = document.getElementById("fbSignOutBtn");
       const seedBtn = document.getElementById("fbSeedBtn");
+      const gate = document.getElementById("authGate");
+      const gateLoading = document.getElementById("authGateLoading");
+      const gateActions = document.getElementById("authGateActions");
+
+      if (gate) {
+        if (!fb.authReady) {
+          gate.classList.remove("hidden");
+          if (gateLoading) gateLoading.classList.remove("hidden");
+          if (gateActions) gateActions.classList.add("hidden");
+        } else if (fb.user) {
+          gate.classList.add("hidden");
+        } else {
+          gate.classList.remove("hidden");
+          if (gateLoading) gateLoading.classList.add("hidden");
+          if (gateActions) gateActions.classList.remove("hidden");
+        }
+      }
       if (!status) return;
 
       if (!fb.enabled) {
@@ -1638,16 +1744,9 @@ Current Weights: ${weights}`, "Steering prompt copied!");
       document.getElementById("closeFirebaseBtn").addEventListener("click", () => fbModal.classList.add("hidden"));
       fbModal.addEventListener("click", (e) => { if (e.target === fbModal) fbModal.classList.add("hidden"); });
 
-      document.getElementById("fbSignInBtn").addEventListener("click", () => {
-        if (!fb.enabled || !fb.auth) {
-          showToast("Add your Firebase config to firebase-config.js first");
-          return;
-        }
-        const provider = new firebase.auth.GoogleAuthProvider();
-        fb.auth.signInWithPopup(provider).catch(() => {
-          fb.auth.signInWithRedirect(provider).catch(() => showToast("Sign-in failed"));
-        });
-      });
+      document.getElementById("fbSignInBtn").addEventListener("click", handleGoogleSignIn);
+      const gateSignInBtn = document.getElementById("gateSignInBtn");
+      if (gateSignInBtn) gateSignInBtn.addEventListener("click", handleGoogleSignIn);
 
       document.getElementById("fbSignOutBtn").addEventListener("click", () => {
         if (fb.auth) fb.auth.signOut().then(() => showToast("Signed out"));
